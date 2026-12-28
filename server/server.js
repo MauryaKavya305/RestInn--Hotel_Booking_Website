@@ -1,14 +1,16 @@
 import express from "express";
 import "dotenv/config";
 import cors from "cors";
+
 import connectDB from "./configs/db.js";
 import connectCloudinary from "./configs/cloudinary.js";
 import { clerkMiddleware } from "@clerk/express";
 import clerkWebhooks from "./controllers/clerkWebhooks.js";
+
 import userRouter from "./routes/userRoutes.js";
-import hotelRouter from "./routes/hotelRoutes.js";     // FIX: was HotelRoutes.js — use consistent lowercase
-import roomRouter from "./routes/roomRoutes.js";       // FIX: was RoomRoutes.js
-import bookingRouter from "./routes/bookingRoutes.js"; // FIX: was BookingRoutes.js
+import hotelRouter from "./routes/hotelRoutes.js";    
+import roomRouter from "./routes/roomRoutes.js";      
+import bookingRouter from "./routes/bookingRoutes.js";
 
 // Connect to DB and Cloudinary before starting server
 connectDB();
