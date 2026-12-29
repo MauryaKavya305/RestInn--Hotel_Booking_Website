@@ -1,12 +1,13 @@
 import Booking from "../models/booking.js";
 import Room from "../models/room.js";
 import Hotel from "../models/hotel.js";
-// import transporter from "../configs/nodeMailer.js";
-import stripe from "stripe";
 import User from "../models/user.js";
+import Stripe from "stripe";
 
-// Helper: check if a room is available for the given date range
-const checkAvailability = async ({ checkInDate, checkOutDate, room }) => {
+const stripeInstance = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+// check if a room is available for the given date range
+const checkAvailability = async ({ room, checkInDate, checkOutDate }) => {
     try {
         const bookings = await Booking.find({
             room,
@@ -17,78 +18,64 @@ const checkAvailability = async ({ checkInDate, checkOutDate, room }) => {
 
         return bookings.length === 0;
     } catch (error) {
-        console.error(error.message);
+        console.error("Availability Error:", error);
         return false;
     }
 };
 
 // POST /api/bookings/check-availability
-export const checkAvailabilityAPI = async (req, res) => {
-    try {
-        const { room, checkInDate, checkOutDate } = req.body;
-        const isAvailable = await checkAvailability({ checkInDate, checkOutDate, room });
-        res.json({ success: true, isAvailable });
-    } catch (error) {
-        res.json({ success: false, message: error.message });
-    }
-};
+// export const checkAvailabilityAPI = async (req, res) => {
+//     try {
+//         const { room, checkInDate, checkOutDate } = req.body;
+//         const isAvailable = await checkAvailability({ checkInDate, checkOutDate, room });
+//         res.json({ success: true, isAvailable });
+//     } catch (error) {
+//         res.json({ success: false, message: error.message });
+//     }
+// };
 
 // POST /api/bookings/book
 export const createBooking = async (req, res) => {
-    console.log("BOOKING API HIT");
-    console.log(req.body);
     try {
         const { room, checkInDate, checkOutDate, guests } = req.body;
+
         const user = req.user._id;
+        const checkIn = new Date(checkInDate);
+        const checkOut = new Date(checkOutDate);
+
+        // Validate dates
+        if (checkOut <= checkIn) {
+            return res.status(400).json({
+                success: false,
+                message: "Check-out date must be after check-in date",
+            });
+        }
 
         const isAvailable = await checkAvailability({ checkInDate, checkOutDate, room });
         if (!isAvailable) {
-            return res.json({ success: false, message: "Room is not available for selected dates" });
+            return res.status(400).json({ success: false, message: "Room is not available for selected dates" });
         }
 
         const roomData = await Room.findById(room).populate("hotel");
-        if (!roomData) return res.json({ success: false, message: "Room not found" });
-
-        const checkIn = new Date(checkInDate);
-        const checkOut = new Date(checkOutDate);
-        const nights = Math.ceil((checkOut - checkIn) / (1000 * 3600 * 24));
+        if (!roomData) return res.status(400).json({ success: false, message: "Room not found" });
+        
+        const nights = Math.ceil((checkOut - checkIn) / (1000 * 60 * 60 * 24));
         const totalPrice = roomData.pricePerNight * nights;
 
         const booking = await Booking.create({
             user,
             room,
             hotel: roomData.hotel._id,
-            guests: +guests,
+            guests: Number(guests),
             checkInDate,
             checkOutDate,
             totalPrice,
         });
 
-        // const mailOptions = {
-        //     from: process.env.SENDER_MAIL,
-        //     to: req.user.email,
-        //     subject: "Hotel Booking Details",
-        //     html: `<h2> Your Booking details </h2>
-        //     <p> Dear ${req.user.username}, </p>
-        //     <p> Thank you for your booking in our hotel. Here are your booking details: </p>
-        //     <ul>
-        //         <li> <strong>Booking ID: </strong> ${booking._id} </li>
-        //         <li> <strong>Hotel Name: </strong> ${roomData.hotel.name} </li>
-        //         <li> <strong>Location: </strong> ${roomData.hotel.address} </li>
-        //         <li> <strong>Check-in Date: </strong> ${booking.checkInDate.toDateString()} </li>
-        //         <li> <strong>Booking Amount: </strong> ${process.env.CURRENCY || '$'} ${booking.totalPrice} / night </li>
-
-        //     </ul>
-        //     <p> We look forward to welcome you! </p>
-        //     <p> If you need to make any changes, then feel free to contact us. </p>`
-        // }
-
-        // await transporter.sendMail(mailOptions);
-
-        res.json({ success: true, message: "Booking created successfully" });
+        res.status(201).json({ success: true, message: "Booking created successfully" });
     } catch (error) {
         console.error(error);
-        res.json({ success: false, message: "Failed to create booking" });
+        res.status(500).json({ success: false, message: "Failed to create booking" });
     }
 };
 
@@ -96,28 +83,23 @@ export const createBooking = async (req, res) => {
 export const getUserBookings = async (req, res) => {
     try {
         const user = req.user._id;
-        const bookings = await Booking.find({ user })
-            .populate("room hotel")
-            .sort({ createdAt: -1 });
-        res.json({ success: true, bookings });
+        const bookings = await Booking.find({ user }).populate("room hotel").sort({ createdAt: -1 });
+
+        return res.status(200).json({ success: true, bookings });
     } catch (error) {
-        res.json({ success: false, message: "Failed to fetch bookings" });
+        res.status(500).json({ success: false, message: "Failed to fetch bookings" });
     }
 };
 
 // GET /api/bookings/hotel
 export const getHotelBookings = async (req, res) => {
     try {
-        console.log("REQ USER:", req.user);
-
         const hotels = await Hotel.find({
             owner: req.user._id
         });
 
-        console.log("HOTELS FOUND:", hotels.length);
-
         if (!hotels.length) {
-            return res.json({
+            return res.status(404).json({
                 success: false,
                 message: "No hotels found for this user"
             });
@@ -125,19 +107,9 @@ export const getHotelBookings = async (req, res) => {
 
         const hotelIds = hotels.map(hotel => hotel._id);
 
-        console.log("HOTEL IDS:", hotelIds);
-
-        // const bookings = await Booking.find({
-        //     hotel: { $in: hotelIds }
-        // })
-        //     .populate("room hotel user")
-        //     .sort({ createdAt: -1 });
-
         const bookings = await Booking.find({
             hotel: { $in: hotelIds }
-        })
-            .populate("room hotel")
-            .sort({ createdAt: -1 });
+        }).populate("room hotel").sort({ createdAt: -1 });
 
         const bookingsWithUsers = await Promise.all(
             bookings.map(async (booking) => {

@@ -3,8 +3,10 @@ import { Webhook } from "svix";
 
 const clerkWebhooks = async (req, res) => {
     try {
+        // Create webhook verifier using secret key
         const webhookSecret = new Webhook(process.env.CLERK_WEBHOOK_SECRET);
 
+         // Headers sent by Clerk
         const headers = {
             "svix-id": req.headers["svix-id"],
             "svix-timestamp": req.headers["svix-timestamp"],
@@ -16,13 +18,15 @@ const clerkWebhooks = async (req, res) => {
 
         const { data, type } = req.body;
 
+         // Prepare user object for MongoDB
         const userData = {
             _id: data.id,
             email: data.email_addresses[0].email_address,
-            username: data.first_name + " " + data.last_name,
+            username: `${data.first_name || ""} ${data.last_name || ""}`.trim(),
             image: data.image_url,
         };
 
+         // Handle different webhook events
         switch (type) {
             case "user.created":
                 await User.create(userData);
@@ -37,11 +41,14 @@ const clerkWebhooks = async (req, res) => {
                 break;
         }
 
-        res.json({ success: true, message: "Webhook received successfully" });
+        res.status(401).json({ success: true, message: "Webhook received successfully" });
 
     } catch (error) {
         console.error("Webhook error:", error.message);
-        res.json({ success: false, message: "Webhook verification failed" });
+        return res.status(400).json({
+            success: false,
+            message: "Webhook verification failed",
+        });
     }
 }
 
