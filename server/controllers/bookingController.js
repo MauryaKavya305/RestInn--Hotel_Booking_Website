@@ -11,8 +11,11 @@ const checkAvailability = async ({ room, checkInDate, checkOutDate }) => {
     try {
         const bookings = await Booking.find({
             room,
+            // $ne means not equal. it means tell booking where status is not cancelled
             status: { $ne: "cancelled" },
+            // $lt means less than.
             checkInDate: { $lt: checkOutDate },
+            // $gt means greater than.
             checkOutDate: { $gt: checkInDate },
         });
 
@@ -22,17 +25,6 @@ const checkAvailability = async ({ room, checkInDate, checkOutDate }) => {
         return false;
     }
 };
-
-// POST /api/bookings/check-availability
-// export const checkAvailabilityAPI = async (req, res) => {
-//     try {
-//         const { room, checkInDate, checkOutDate } = req.body;
-//         const isAvailable = await checkAvailability({ checkInDate, checkOutDate, room });
-//         res.json({ success: true, isAvailable });
-//     } catch (error) {
-//         res.json({ success: false, message: error.message });
-//     }
-// };
 
 // POST /api/bookings/book
 export const createBooking = async (req, res) => {
@@ -79,11 +71,12 @@ export const createBooking = async (req, res) => {
     }
 };
 
-// GET /api/bookings/user
+// GET /api/bookings/user. It return all booking  created bby user
 export const getUserBookings = async (req, res) => {
     try {
         const user = req.user._id;
         const bookings = await Booking.find({ user }).populate("room hotel").sort({ createdAt: -1 });
+        // here -1 represent descendin order and 1 represent ascending order
 
         return res.status(200).json({ success: true, bookings });
     } catch (error) {
@@ -91,31 +84,28 @@ export const getUserBookings = async (req, res) => {
     }
 };
 
-// GET /api/bookings/hotel
+// Get all bookings for hotels owned by the logged-in hotel owner.
 export const getHotelBookings = async (req, res) => {
     try {
+        // Find all hotels owned by the current user
         const hotels = await Hotel.find({
-            owner: req.user._id
+            owner: req.user._id,
         });
 
-        if (!hotels.length) {
-            return res.status(404).json({
-                success: false,
-                message: "No hotels found for this user"
-            });
+        if (hotels.length === 0) {
+            return res.status(404).json({success: false, message: "No hotels found for this user"});
         }
 
-        const hotelIds = hotels.map(hotel => hotel._id);
+        // Extract hotel IDs
+        const hotelIds = hotels.map((hotel) => hotel._id);
 
-        const bookings = await Booking.find({
-            hotel: { $in: hotelIds }
-        }).populate("room hotel").sort({ createdAt: -1 });
+        // Fetch bookings of those hotels
+        const bookings = await Booking.find({hotel:{$in:hotelIds}}).populate("room hotel").sort({ createdAt: -1 });
 
+        // Attach user details to every booking
         const bookingsWithUsers = await Promise.all(
             bookings.map(async (booking) => {
-                const user = await User.findOne({
-                    _id: booking.user
-                });
+                const user = await User.findById(booking.user);
 
                 return {
                     ...booking.toObject(),
@@ -124,91 +114,77 @@ export const getHotelBookings = async (req, res) => {
             })
         );
 
-        //console.log("HOTEL ID:", hotel._id);
-        // console.log("BOOKINGS FOUND:", bookings.length);
-        // console.log("BOOKINGS:", bookings);
-        // console.log("FIRST BOOKING USER:", bookings[0]?.user);
-
-        //const totalBookings = bookings.length;
+        // Dashboard statistics
         const totalBookings = bookingsWithUsers.length;
 
-        // const totalRevenue = bookings
-        const totalRevenue = bookingsWithUsers
-            .filter(
-                booking =>
-                    booking.isPaid &&
-                    booking.status !== "cancelled"
-            )
-            .reduce(
-                (acc, booking) => acc + booking.totalPrice,
-                0
-            );
+        const totalRevenue = bookingsWithUsers.filter((booking) =>booking.isPaid &&
+        booking.status !== "cancelled").reduce((total, booking) => total + booking.totalPrice,0);
 
-        // res.json({ success: true, dashboardData: { totalBookings, totalRevenue, bookings } });
-        res.json({
+        return res.status(200).json({
             success: true,
             dashboardData: {
                 totalBookings,
                 totalRevenue,
                 bookings: bookingsWithUsers,
-            }
+            },
         });
+
     } catch (error) {
-        res.json({ success: false, message: "Failed to fetch hotel bookings" });
+        console.error("Get Hotel Bookings:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch hotel bookings",
+        });
     }
 };
 
-
+// Create a Stripe Checkout session for booking payment.
 export const stripePayment = async (req, res) => {
-    console.log("STRIPE PAYMENT API HIT");
-    console.log(req.body);
-
     try {
         const { bookingId } = req.body;
+
+        // find booking
         const booking = await Booking.findById(bookingId);
-        console.log("BOOKING:", booking);
 
-        const roomData = await Room.findById(booking.room).populate("hotel");
-        console.log("ROOM DATA:", roomData);
-        console.log("STRIPE KEY:", process.env.STRIPE_SECRET_KEY);
+        if (!booking) return res.status(404).json({success: false,message: "Booking not found"});
+
+        // Fetch room and hotel details
+        const room = await Room.findById(booking.room).populate("hotel");
+
+        if (!room) return res.status(404).json({success: false,message: "Room not found"});
+
         const totalPrice = booking.totalPrice;
-
         const { origin } = req.headers;
-        console.log("ORIGIN:", origin);
 
-        const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY);
-
-        const line_items = [
-            {
-                price_data: {
-                    currency: 'usd',
-                    product_data: {
-                        name: roomData.hotel.name,
-                    },
-                    unit_amount: totalPrice * 100
-                },
-                quantity: 1,
-            },
-        ]
-
-        // create checkOut Session
+         // Create Stripe Checkout Session
         const session = await stripeInstance.checkout.sessions.create({
-            line_items,
-            mode: 'payment',
+            payment_method_types: ["card"],
+            mode: "payment",
+            line_items: [
+                {
+                    price_data: {
+                        currency: "usd",
+                        product_data: {
+                            name: room.hotel.name,
+                        },
+                        unit_amount: booking.totalPrice * 100,
+                    },
+                    quantity: 1,
+                },
+            ],
+
             success_url: `${origin}/loader/payment-success/${booking._id}`,
             cancel_url: `${origin}/my-bookings`,
             metadata: {
                 bookingId: booking._id.toString(),
             },
         });
-        console.log("SESSION CREATED:", session.url);
-        console.log("SESSION SUCCESS URL:", session.success_url);
 
-        res.json({ success: true, url: session.url })
+        res.status(200).json({ success: true, url: session.url })
     } catch (error) {
-        console.log("STRIPE ERROR:");
         console.log(error);
-        res.json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Failed to create payment session" });
     }
 }
 
@@ -225,56 +201,30 @@ export const verifyPayment = async (req, res) => {
             }
         );
 
-        res.json({
-            success: true,
-            message: "Payment verified",
-        });
-
+        res.status(200).json({success: true,message: "Payment verified"});
     } catch (error) {
         console.log(error);
-
-        res.json({
-            success: false,
-            message: error.message,
-        });
+        res.status(500).json({success: false, message: "Failed to verify the payment"});
     }
 };
 
 export const cancelBooking = async (req, res) => {
     try {
-
         const { bookingId } = req.params;
 
         const booking = await Booking.findById(bookingId);
 
-        if (!booking) {
-            return res.json({
-                success: false,
-                message: "Booking not found",
-            });
-        }
+        if (!booking) return res.status(404).json({success: false, message: "Booking not found"});
 
         // Only owner can cancel
-        if (booking.user.toString() !== req.user._id.toString()) {
-            return res.json({
-                success: false,
-                message: "Unauthorized",
-            });
-        }
+        if (booking.user.toString() !== req.user._id.toString())  return res.status(403).json({success: false, message: "Unauthorized"});
 
         booking.status = "cancelled";
-
         await booking.save();
 
-        res.json({
-            success: true,
-            message: "Booking cancelled successfully",
-        });
+        res.status(200).json({success: true, message: "Booking cancelled successfully"});
 
     } catch (error) {
-        res.json({
-            success: false,
-            message: error.message,
-        });
+        res.status(500).json({success: false, message: error.message});
     }
 };
