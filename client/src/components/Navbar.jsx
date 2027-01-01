@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Search, Menu, X, LogOut, User, UserCircle, ChevronDown, ShieldCheck, BookOpen } from 'lucide-react';
 import { useClerk, useUser, UserButton } from '@clerk/react';
 
@@ -9,7 +9,7 @@ const Navbar = () => {
   const [searchQuery, setSearchQuery] = useState('');  // FIX 4: Added search state
   const userMenuRef = useRef(null);
 
-  const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
+  const toggleSidebar = () => {setIsSidebarOpen((prev) => !prev);} 
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -30,7 +30,6 @@ const Navbar = () => {
 
   const { user } = useUser();
   const navigate = useNavigate();
-  const location = useLocation();
   const { openSignIn, signOut } = useClerk();
 
   // FIX 4: Handle search functionality
@@ -79,7 +78,7 @@ const Navbar = () => {
           {/* FIX 2: Fixed User Menu with working navigation */}
           <div className="relative" ref={userMenuRef}>
             <button 
-              onClick={() => setIsUserMenuOpen(!isUserMenuOpen)} 
+              onClick={() => setIsUserMenuOpen((prev) => !prev)} 
               className="flex items-center gap-1 hover:text-blue-400 transition-colors focus:outline-none"
             >
               <UserCircle size={28} />

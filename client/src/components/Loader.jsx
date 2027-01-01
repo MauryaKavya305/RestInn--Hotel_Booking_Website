@@ -2,54 +2,63 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useAppContext } from "../context/AppContext";
 import { useParams } from "react-router-dom";
-import axios from "axios";
 
 const Loader = () => {
   const { navigate, axios, getToken } = useAppContext();
-  const { nextUrl, bookingId } = useParams();
-  // console.log("LOADER nextUrl:", nextUrl);
-  useEffect(() => {
-    console.log("Navigating to:", `/${nextUrl}`);
-  }, [nextUrl]);
+  const { bookingId } = useParams();
 
   const [completed, setCompleted] = useState(false);
+  const [verificationSuccess, setVerificationSuccess] = useState(false);
 
   useEffect(() => {
+    if (!bookingId) {
+      navigate("/");
+      return;
+    }
+
+    let successTimer;
+    let redirectTimer;
+
     const verifyBooking = async () => {
       try {
-         const token = await getToken();
+        const token = await getToken();
 
-         const { data } = await axios.post(
+        const { data } = await axios.post(
           "/api/bookings/verify-payment",
           { bookingId },
           {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
         );
 
-        console.log("VERIFY PAYMENT:", data);
+        if (data.success) {
+          setVerificationSuccess(true);
+
+          successTimer = setTimeout(() => {
+            setCompleted(true);
+          }, 4000);
+
+          redirectTimer = setTimeout(() => {
+            navigate("/my-bookings");
+          }, 6500);
+        } else {
+          navigate("/my-bookings");
+        }
       } catch (error) {
-        console.log("VERIFY PAYMENT ERROR:", error);
+        console.error("Payment verification failed:", error);
+        navigate("/my-bookings");
       }
     };
 
     verifyBooking();
 
-    const successTimer = setTimeout(() => {
-      setCompleted(true);
-    }, 4000);
-
-    const redirectTimer = setTimeout(() => {
-      navigate("/my-bookings");
-    }, 6500);
-
     return () => {
       clearTimeout(successTimer);
       clearTimeout(redirectTimer);
     };
-  }, [bookingId]);
+  }, [bookingId, axios, getToken, navigate]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-green-50 px-6">
@@ -92,7 +101,6 @@ const Loader = () => {
 
         </div>
       ) : (
-
         <div className="bg-white shadow-2xl rounded-3xl p-12 w-full max-w-lg text-center animate-in fade-in zoom-in duration-700">
 
           <CheckCircle2
@@ -101,13 +109,25 @@ const Loader = () => {
           />
 
           <h1 className="text-4xl font-black text-gray-900 mb-3">
-            Booking Confirmed!
+            {verificationSuccess
+              ? "Booking Confirmed!"
+              : "Verification Failed"}
           </h1>
 
           <p className="text-gray-600 text-lg leading-relaxed">
-            Congratulations! 🎉
-            <br />
-            Your hotel reservation has been successfully confirmed.
+            {verificationSuccess ? (
+              <>
+                Congratulations! 🎉
+                <br />
+                Your hotel reservation has been successfully confirmed.
+              </>
+            ) : (
+              <>
+                We couldn't verify your payment.
+                <br />
+                Please contact support if the amount has been deducted.
+              </>
+            )}
           </p>
 
           <div className="mt-6 text-sm text-gray-400">

@@ -1,6 +1,6 @@
 import React from 'react';
-import { Star, Quote } from 'lucide-react'; // Added Quote for a nice design touch
-import { testimonials } from '../assets/assets.js'; // Importing your testimonial data
+import { Star, Quote } from 'lucide-react';
+import { testimonials } from '../assets/assets.js';
 
 const Experiences = () => {
   return (

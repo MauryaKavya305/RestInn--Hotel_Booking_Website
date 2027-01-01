@@ -1,20 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { Star, MapPin, ChevronLeft, ChevronRight, Wifi, Coffee, Wind, Filter, ChevronDown } from 'lucide-react';
+import {
+  Star,
+  MapPin,
+  ChevronLeft,
+  ChevronRight,
+  Wifi,
+  Coffee,
+  Wind,
+  Filter,
+  ChevronDown
+} from 'lucide-react';
 import axios from 'axios';
 import { Link, useLocation } from 'react-router-dom';
 
 const AllHotels = () => {
+  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+
   const location = useLocation();
 
   const queryParams = new URLSearchParams(location.search);
   const searchedCity = queryParams.get("city");
 
-  // const [rooms, setRooms] = useState([]);
   const [hotels, setHotels] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const [priceRange, setPriceRange] = useState(20000);
   const [sortBy, setSortBy] = useState("featured");
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedCity, setSelectedCity] = useState("");
 
   const hotelsPerPage = 10;
 
@@ -22,32 +35,33 @@ const AllHotels = () => {
     ? searchedCity.split(",")[0].trim()
     : "";
 
-  // const filteredHotels = hotels.filter((hotel) => {
-  //   if (!searchedCity) return true;
+  // Get unique cities (ignore undefined/null values)
+  const cities = [
+    ...new Set(
+      hotels
+        .map((hotel) => hotel.city)
+        .filter(Boolean)
+    ),
+  ].sort();
 
-  //   return (
-  //     hotel.city?.toLowerCase() ===
-  //     searchedCity.toLowerCase()
-  //   );
-  // });
-  const [selectedCity, setSelectedCity] = useState("");
-  const cities = [...new Set(hotels.map(hotel => hotel.city))].sort();
-
+  // Filter hotels
   let filteredHotels = hotels.filter((hotel) => {
-
     const cityMatch =
       !searchedCity ||
       hotel.city?.toLowerCase() === searchCityOnly.toLowerCase();
 
     const cityFilterMatch =
       !selectedCity ||
-      hotel.city === selectedCity;
+      hotel.city?.toLowerCase() === selectedCity.toLowerCase();
 
     const priceMatch =
-      hotel.startingPrice <= priceRange;
+      (hotel.startingPrice ?? Infinity) <= priceRange;
 
     return cityMatch && cityFilterMatch && priceMatch;
   });
+
+  // Copy array before sorting
+  filteredHotels = [...filteredHotels];
 
   if (sortBy === "low-high") {
     filteredHotels.sort(
@@ -61,45 +75,65 @@ const AllHotels = () => {
     );
   }
 
-
-
-  // Calculate the range of hotels to show
+  // Pagination
   const indexOfLastHotel = currentPage * hotelsPerPage;
   const indexOfFirstHotel = indexOfLastHotel - hotelsPerPage;
-  const currentHotels = filteredHotels.slice(indexOfFirstHotel, indexOfLastHotel);
 
-  // Total pages logic
-  const totalPages = Math.ceil(filteredHotels.length / hotelsPerPage);
+  const currentHotels = filteredHotels.slice(
+    indexOfFirstHotel,
+    indexOfLastHotel
+  );
+
+  const totalPages = Math.ceil(
+    filteredHotels.length / hotelsPerPage
+  );
 
   // Scroll to top when page changes
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
   }, [currentPage]);
 
+  // Reset page when filters/search change
   useEffect(() => {
-    const fetchRooms = async () => {
-      try {
-        // const { data } = await axios.get(
-        //   `${import.meta.env.VITE_BACKEND_URL}/api/rooms`
-        // );
+    setCurrentPage(1);
+  }, [searchedCity, selectedCity, priceRange, sortBy]);
 
+  // Fetch hotels
+  useEffect(() => {
+    const fetchHotels = async () => {
+      try {
         const { data } = await axios.get(
-          `${import.meta.env.VITE_BACKEND_URL}/api/hotels/all`
+          `${BACKEND_URL}/api/hotels/all`
         );
 
-        console.log("API RESPONSE:", data);
-
         if (data.success) {
-          // setRooms(data.rooms);
           setHotels(data.hotels);
         }
       } catch (error) {
-        console.log(error);
+        console.error("Failed to fetch hotels:", error);
+      } finally {
+        setLoading(false);
       }
     };
 
-    fetchRooms();
-  }, []);
+    fetchHotels();
+  }, [BACKEND_URL]);
+
+  // Loading UI
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <p className="text-lg font-medium text-gray-600">
+          Loading hotels...
+        </p>
+      </div>
+    );
+  }
+
+  // JSX starts below...
 
   return (
     <div className="pt-28 pb-20 bg-gray-50 min-h-screen">
@@ -114,13 +148,9 @@ const AllHotels = () => {
         <div className="flex flex-col lg:flex-row gap-12">
 
           {/* LEFT: HOTEL LIST (Spacious Cards) */}
-          <div className="flex-1 space-y-10"> {/* Increased gap between cards */}
-            {/* <h1 className="text-red-500 text-3xl">
-              Rooms Found: {filteredHotels.length}
-            </h1> */}
+          <div className="flex-1 space-y-10">
             {currentHotels.map((hotel) => (
               <div
-                // key={hotel.id} 
                 key={hotel._id}
                 className="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100 flex flex-col md:flex-row p-6 gap-8 hover:shadow-xl transition-all duration-300"
               >
@@ -128,12 +158,6 @@ const AllHotels = () => {
                 {/* 2. WRAP IMAGE IN LINK */}
                 <Link to={`/hotel/${hotel._id}`} className="w-full md:w-80 h-64 md:h-72 shrink-0 overflow-hidden rounded-2xl block">
                   <img
-                    // src={
-                    //   hotel.images?.length > 0
-                    //     ? hotel.images[0]
-                    //     : "https://via.placeholder.com/400x300?text=Room"
-                    // }
-
                     src={
                       hotel.image ||
                       "https://via.placeholder.com/400x300?text=Hotel"
@@ -148,8 +172,6 @@ const AllHotels = () => {
                   <div>
                     <div className="flex justify-between items-start mb-4">
                       <div>
-                        {/* <h3 className="text-2xl font-bold text-gray-900 mb-2">{hotel.name}</h3> */}
-
                         {/* 3. OPTIONAL: WRAP NAME IN LINK TOO */}
                         <Link to={`/hotel/${hotel._id}`}>
                           <h3 className="text-2xl font-bold text-gray-900 mb-2 hover:text-blue-600 transition">{hotel.name}</h3>
@@ -241,19 +263,6 @@ const AllHotels = () => {
                 <h2 className="text-xl font-bold text-gray-900">Refine Search</h2>
               </div>
 
-              {/* Filter 1: Room Size */}
-              {/* <div className="mb-8">
-                <h3 className="font-bold text-gray-800 mb-4 text-sm uppercase tracking-wide">Room Category</h3>
-                <div className="space-y-3">
-                  {["Single Bed", "Double Bed", "Family Suites", "Luxury Rooms"].map((type) => (
-                    <label key={type} className="flex items-center gap-3 cursor-pointer group">
-                      <input type="checkbox" className="w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 transition-all" />
-                      <span className="text-gray-600 group-hover:text-blue-600 transition text-sm font-medium">{type}</span>
-                    </label>
-                  ))}
-                </div>
-              </div> */}
-
               {/* Filter 1: City */}
               <div className="mb-8">
                 <h3 className="font-bold text-gray-800 mb-4 text-sm uppercase tracking-wide">
@@ -302,7 +311,7 @@ const AllHotels = () => {
                   max="20000"
                   step="500"
                   value={priceRange}
-                  onChange={(e) => setPriceRange(e.target.value)}
+                  onChange={(e) => setPriceRange(Number(e.target.value))}
                   className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
                 />
                 <div className="flex justify-between mt-2 text-xs font-bold text-gray-400">
@@ -315,12 +324,6 @@ const AllHotels = () => {
               <div className="mb-8">
                 <h3 className="font-bold text-gray-800 mb-4 text-sm uppercase tracking-wide">Sort Results</h3>
                 <div className="relative">
-                  {/* <select className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none">
-                    <option>Featured Stays</option>
-                    <option>Price: Low to High</option>
-                    <option>Price: High to Low</option>
-                    <option>Ratings: High to Low</option>
-                  </select> */}
 
                   <select
                     value={sortBy}
