@@ -63,11 +63,6 @@ const AddRoom = () => {
       return;
     }
 
-    // if (images.length === 0) {
-    //   toast.error('Please upload at least one image');
-    //   return;
-    // }
-
     try {
       setIsSubmitting(true);
 

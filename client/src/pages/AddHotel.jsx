@@ -11,12 +11,6 @@ const RegisterHotel = ({ onHotelAdded }) => {
     contact: '',
     city: '',
     country: '',
-    description: '',
-    basePrice: '',
-    discount: '',
-    mainImageUrl: '',
-    galleryUrls: '',
-    amenities: []
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -49,6 +43,15 @@ const RegisterHotel = ({ onHotelAdded }) => {
     }));
   };
 
+  const {
+  hotelName,
+  contact,
+  city,
+  country,
+} = formData;
+
+if (isSubmitting) return;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -63,11 +66,19 @@ const RegisterHotel = ({ onHotelAdded }) => {
       return;
     }
 
+    if (
+  !hotelName.trim() ||
+  !contact.trim() ||
+  !city.trim() ||
+  !country.trim()
+) {
+  toast.error("Please fill all required fields.");
+  return;
+}
     setIsSubmitting(true);
 
     try {
       const token = await getToken();
-      console.log('RegisterHotel auth', { authValid, tokenExists: Boolean(token) });
       if (!token) {
         throw new Error('Unable to get Clerk session token. Please sign in first.');
       }
@@ -75,10 +86,10 @@ const RegisterHotel = ({ onHotelAdded }) => {
       const response = await axios.post(
         `${backendUrl}/api/hotels`,
         {
-          name: formData.hotelName,
-          country: formData.country,
-          contact: formData.contact,
-          city: formData.city
+          name: hotelName,
+          country: country,
+          contact: contact,
+          city: city
         },
         {
           headers: {
