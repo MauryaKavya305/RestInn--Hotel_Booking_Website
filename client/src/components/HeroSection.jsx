@@ -40,6 +40,7 @@ const Hero = () => {
 
   const selectCity = (city) => {
     setDestination(city);
+    setFilteredCities([]);
     setShowDropdown(false);
   };
 
@@ -48,6 +49,11 @@ const Hero = () => {
     if (!destination) {
       alert("Please select a destination");
       return;
+    }
+
+     if (checkIn && checkOut && checkOut < checkIn) {
+        alert("Check-out date must be after check-in date.");
+        return;
     }
     
     // Build query params
@@ -87,21 +93,26 @@ const Hero = () => {
             </div>
 
             {showDropdown && (
-              <div className="absolute z-50 w-full bg-white mt-1 border rounded-lg shadow-xl max-h-60 overflow-y-auto text-left">
-                {filteredCities.map((city, i) => (
-                  <div 
-                    key={i} 
-                    className="px-4 py-3 hover:bg-blue-50 cursor-pointer text-sm" 
-                    onClick={() => selectCity(city)}
-                  >
-                    {city}
-                  </div>
-                ))}
-              </div>
-            )}
+  <div className="absolute z-50 w-full bg-white mt-1 border rounded-lg shadow-xl max-h-60 overflow-y-auto text-left">
+    {filteredCities.length > 0 ? (
+      filteredCities.map((city) => (
+        <div
+          key={city}
+          className="px-4 py-3 hover:bg-blue-50 cursor-pointer text-sm"
+          onClick={() => selectCity(city)}
+        >
+          {city}
+        </div>
+      ))
+    ) : (
+      <div className="px-4 py-3 text-gray-500 text-sm">
+        No cities found
+      </div>
+    )}
+  </div>
+)}
           </div>
 
-          {/* FIX 1: Added value and onChange to date inputs */}
           <div className="w-full md:w-44 text-left">
             <label className="text-xs font-bold uppercase text-gray-500 ml-2">Check In</label>
             <div className="flex items-center border rounded-lg p-2 mt-1">
@@ -140,13 +151,14 @@ const Hero = () => {
                 placeholder="1" 
                 className="w-full outline-none" 
                 value={guests}
-                onChange={(e) => setGuests(e.target.value)}
+                onChange={(e) => setGuests(Number(e.target.value))}
               />
             </div>
           </div>
 
           {/* FIX 1: Added onClick handler to search button */}
           <button 
+            type="button"
             onClick={handleSearch}
             className="bg-blue-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-700 transition"
           >
