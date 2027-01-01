@@ -100,10 +100,7 @@ const AppContent = () => {
 
 function App() {
   return (
-    <ClerkProvider
-      publishableKey={PUBLISHABLE_KEY}
-      afterSignOutUrl="/"
-    >
+    
       <BrowserRouter>
         <AppProvider>
           <BookingProvider>
@@ -112,7 +109,6 @@ function App() {
           </BookingProvider>
         </AppProvider>
       </BrowserRouter>
-    </ClerkProvider>
   );
 }
 
