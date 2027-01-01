@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'; // Added useState
+import React, { useState, useEffect, useCallback } from 'react'; // Added useState
 import { useParams, useNavigate } from 'react-router-dom'; // Added useNavigate
 import { Star, MapPin, Users, Calendar, CheckCircle2, Zap, ShieldCheck } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
@@ -15,11 +15,7 @@ const RoomDetails = () => {
 
   const [room, setRoom] = useState(null);
 
-  useEffect(() => {
-    fetchRoom();
-  }, [id]);
-
-  const fetchRoom = async () => {
+  const fetchRoom = useCallback(async () => {
     try {
       const { data } = await axios.get(`/api/rooms/${id}`);
 
@@ -29,7 +25,11 @@ const RoomDetails = () => {
     } catch (error) {
       console.log(error);
     }
-  };
+  }, [axios, id]);
+
+  useEffect(() => {
+    fetchRoom();
+  }, [fetchRoom]);
 
  
 
@@ -142,7 +142,7 @@ const RoomDetails = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-12">
 
   {/* Main Hotel Image */}
-  <div className="h-[500px] overflow-hidden rounded-3xl shadow-lg">
+  <div className="h-125 overflow-hidden rounded-3xl shadow-lg">
     <img
       src={
         room.hotel?.image ||
@@ -157,7 +157,7 @@ const RoomDetails = () => {
   {room.hotel?.gallery?.map((img, idx) => (
     <div
       key={idx}
-      className="overflow-hidden rounded-2xl shadow-sm h-[500px] w-[600px]"
+      className="overflow-hidden rounded-2xl shadow-sm h-125 w-150"
     >
       <img
         src={img}
@@ -189,7 +189,7 @@ const RoomDetails = () => {
         {/* BOOKING FORM & FEATURES */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           {/* Form */}
-          <div className="lg:col-span-2 bg-gray-50 p-10 rounded-[2rem] border border-gray-100 shadow-inner">
+          <div className="lg:col-span-2 bg-gray-50 p-10 rounded-4xl border border-gray-100 shadow-inner">
             <h3 className="text-2xl font-bold mb-8 text-gray-800">Plan Your Stay</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
 

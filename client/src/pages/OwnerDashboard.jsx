@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallBack } from 'react';
 import { LayoutDashboard, PlusCircle, Hotel, LogOut, TrendingUp, Users, DollarSign, Bed } from 'lucide-react';
 import AddHotel from './AddHotel';
 import AddRoom from './AddRoom';
@@ -15,18 +15,17 @@ const OwnerDashboard = () => {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const { signOut } = useClerk();
-//  const { getToken } = useAuth();
   const { getToken, isLoaded, isSignedIn } = useAuth();
 
   const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
   // Fetch dashboard data
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallBack(async () => {
     try {
       setLoading(true);
       const token = await getToken();
       if (!token) {
-        console.log("No token found");
+        console.error("No token found");
         return;
       }
 
@@ -43,15 +42,15 @@ const OwnerDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Fetch owner's hotel
-  const fetchOwnerHotel = async () => {
+  const fetchOwnerHotel = useCallBack(async () => {
     try {
       setLoading(true);
       const token = await getToken();
       if (!token) {
-        console.log("No token found");
+        console.error("No token found");
         return;
       }
 
@@ -67,15 +66,15 @@ const OwnerDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Fetch owner's rooms
-  const fetchOwnerRooms = async () => {
+  const fetchOwnerRooms = useCallBack(async () => {
     try {
       setLoading(true);
       const token = await getToken();
       if (!token) {
-        console.log("No token found");
+        console.error("No token found");
         return;
       }
 
@@ -92,16 +91,16 @@ const OwnerDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Handle hotel deletion
-  const handleDeleteHotel = async () => {
+  const handleDeleteHotel = useCallBack(async () => {
     if (!confirm('Are you sure? This will delete your hotel and all its rooms!')) return;
     
     try {
       const token = await getToken();
       if (!token) {
-        console.log("No token found");
+        console.error("No token found");
         return;
       }
       const response = await axios.delete(`${backendUrl}/api/hotels/${ownerHotel._id}`, {
@@ -111,20 +110,21 @@ const OwnerDashboard = () => {
       if (response.data.success) {
         toast.success('Hotel deleted successfully');
         setOwnerHotel(null);
+        setOwnerRooms([]);
         setActiveTab('add-hotel');
       }
     } catch (error) {
       console.error('Error deleting hotel:', error);
       toast.error('Failed to delete hotel');
     }
-  };
+  }, []);
 
   // Handle room availability toggle
-  const handleToggleAvailability = async (roomId) => {
+  const handleToggleAvailability = useCallBack(async (roomId) => {
     try {
       const token = await getToken();
       if (!token) {
-        console.log("No token found");
+        console.error("No token found");
         return;
       }
       const response = await axios.post(
@@ -141,16 +141,16 @@ const OwnerDashboard = () => {
       console.error('Error toggling availability:', error);
       toast.error('Failed to update room');
     }
-  };
+  }, []);
 
   // Handle room deletion
-  const handleDeleteRoom = async (roomId) => {
+  const handleDeleteRoom = useCallBack(async (roomId) => {
     if (!confirm('Are you sure you want to delete this room?')) return;
     
     try {
       const token = await getToken();
       if (!token) {
-        console.log("No token found");
+        console.error("No token found");
         return;
       }
       
@@ -167,7 +167,7 @@ const OwnerDashboard = () => {
       console.error('Error deleting room:', error);
       toast.error('Failed to delete room');
     }
-  };
+  }, []);
 
   // Auto-refresh data when switching tabs
   useEffect(() => {
@@ -180,7 +180,12 @@ const OwnerDashboard = () => {
     } else if (activeTab === 'my-rooms') {
       fetchOwnerRooms();
     }
-  }, [activeTab, isLoaded, isSignedIn]);
+  }, [activeTab, isLoaded, isSignedIn, fetchDashboardData,
+  fetchOwnerHotel,
+  fetchOwnerRooms,
+  handleDeleteHotel,
+  handleToggleAvailability,
+  handleDeleteRoom]);
 
   const handleLogout = () => {
     signOut(() => navigate('/'));
@@ -320,7 +325,7 @@ const DashboardOverview = ({ data }) => {
         />
       </div>
 
-      <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-4xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-gray-50 flex justify-between items-center">
           <h3 className="font-bold text-lg">Recent Bookings</h3>
         </div>
@@ -364,16 +369,18 @@ const MyHotelView = ({ hotel, onDelete, onRefresh }) => {
   const { getToken } = useAuth();
 
   const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
-  useEffect(() => {
-    if (hotel) {
-      setFormData({
-        name: hotel.name,
-        country: hotel.country,
-        contact: hotel.contact,
-        city: hotel.city
-      });
-    }
-  }, [hotel]);
+  const handleEdit = () => {
+  if (!hotel) return;
+
+  setFormData({
+    name: hotel.name,
+    country: hotel.country,
+    contact: hotel.contact,
+    city: hotel.city,
+  });
+
+  setIsEditing(true);
+};
 
   const handleUpdate = async (e) => {
     e.preventDefault();
@@ -413,7 +420,7 @@ const MyHotelView = ({ hotel, onDelete, onRefresh }) => {
         <div className="flex gap-3">
           {!isEditing && (
             <button 
-              onClick={() => setIsEditing(true)}
+              onClick={handleEdit}
               className="bg-blue-600 text-white px-6 py-2 rounded-xl font-bold hover:bg-blue-700 transition"
             >
               Edit Details
@@ -428,7 +435,7 @@ const MyHotelView = ({ hotel, onDelete, onRefresh }) => {
         </div>
       </div>
 
-      <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-8">
+      <div className="bg-white rounded-4xl border border-gray-100 shadow-sm p-8">
         {isEditing ? (
           <form onSubmit={handleUpdate} className="space-y-6">
             <div>
@@ -541,16 +548,13 @@ const MyRoomsView = ({ rooms, onToggle, onDelete }) => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {rooms.map((room) => (
-          <div key={room._id} className="bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-hidden group">
+          <div key={room._id} className="bg-white rounded-4xl border border-gray-100 shadow-sm overflow-hidden group">
             <div className="h-48 overflow-hidden relative">
               <img 
                 src={room.images[0] || 'https://via.placeholder.com/400x300'} 
                 className="w-full h-full object-cover group-hover:scale-110 transition duration-500" 
                 alt={room.roomType} 
               />
-              {/* <div className="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-xl text-xs font-black text-blue-600">
-                ${room.pricePerNight}/night
-              </div> */}
               <div className={`absolute top-4 left-4 px-3 py-1 rounded-xl text-xs font-black ${
                 room.isAvailable ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'
               }`}>
@@ -587,7 +591,7 @@ const MyRoomsView = ({ rooms, onToggle, onDelete }) => {
 
 /* --- HELPER COMPONENTS --- */
 const StatCard = ({ title, value, icon, color, bg }) => (
-  <div className="bg-white p-6 rounded-[2rem] border border-gray-100 shadow-sm flex items-center gap-5">
+  <div className="bg-white p-6 rounded-4xl border border-gray-100 shadow-sm flex items-center gap-5">
     <div className={`${bg} ${color} p-4 rounded-2xl`}>{icon}</div>
     <div>
       <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest leading-none mb-1">{title}</p>

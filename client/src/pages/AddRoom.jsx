@@ -138,7 +138,7 @@ const AddRoom = () => {
 
       {/* FORM SECTION */}
       <div className="container mx-auto px-6 pb-24">
-        <div className="max-w-4xl mx-auto bg-white rounded-[2rem] p-8 md:p-12 shadow-xl border border-gray-100">
+        <div className="max-w-4xl mx-auto bg-white rounded-4xl p-8 md:p-12 shadow-xl border border-gray-100">
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* ROOM TYPE + PRICE */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

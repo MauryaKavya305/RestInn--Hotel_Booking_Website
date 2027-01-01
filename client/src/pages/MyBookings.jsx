@@ -1,20 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { allHotels } from '../assets/assets'; // Removed myBookings from assets
 import { MapPin, Users, CreditCard, Calendar, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
-// import { useBookings } from '../context/BookingContext'; // Import context
 import { useAppContext } from '../context/AppContext';
-import axios from "axios";
-// import { toast } from "react-toastify";
 
 const MyBookings = () => {
   const [bookings, setBookings] = useState([]);
 
   const hasBookings = bookings.length > 0;
   const { axios, getToken } = useAppContext();
-  useEffect(() => {
-    fetchBookings();
-  }, []);
 
   const fetchBookings = async () => {
     try {
@@ -29,15 +22,17 @@ const MyBookings = () => {
         }
       );
 
-      console.log("USER BOOKINGS:", data);
-
       if (data.success) {
         setBookings(data.bookings);
       }
     } catch (error) {
-      console.log(error);
+      console.error(error);
     }
   };
+
+  useEffect(() => {
+    fetchBookings();
+  });
 
   const handlePayment = async (bookingId) => {
     try {
@@ -54,15 +49,12 @@ const MyBookings = () => {
       );
 
       if (data.success) {
-        window.location.href = data.url;
+        window.location.assign = data.url;
       } else {
         alert(data.message);
       }
     } catch (error) {
-      // console.log(error);
-      // alert("Payment Failed!");
-      console.log("PAYMENT ERROR:", error);
-      console.log("RESPONSE:", error.response?.data);
+      console.error("PAYMENT ERROR:", error);
 
       alert(
         error.response?.data?.message ||
@@ -90,8 +82,6 @@ const MyBookings = () => {
 
       if (data.success) {
         alert(data.message);
-
-        //  getUserBookings();
         fetchBookings();
       } else {
         alert(data.message);
@@ -142,27 +132,12 @@ const MyBookings = () => {
 
             {bookings.map((booking) => {
               const hotel = booking.hotel;
-              const room = booking.room;
-
               return (
                 <div key={booking._id} className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col lg:grid lg:grid-cols-6 gap-8 items-center hover:border-blue-200 transition-colors">
 
                   {/* SECTION 1: HOTELS */}
                   <div className="col-span-3 flex flex-col md:flex-row gap-6 w-full">
                     <img
-                      //  src={hotel?.image || booking.image}
-                      // src={
-                      //   room?.images?.length > 0
-                      //     ? room.images[0]
-                      //     : "https://via.placeholder.com/300x200?text=Room"
-                      // }
-
-                      // src={
-                      //   booking.hotel?.image ||
-                      //   // hotel.image ||
-                      //   "https://via.placeholder.com/300x200?text=Hotel"
-                      // }
-
                       src={
   hotel?.image ||
   "https://via.placeholder.com/300x200?text=Hotel"
@@ -204,17 +179,6 @@ const MyBookings = () => {
 
                   {/* SECTION 3: PAYMENT STATUS */}
                   <div className="col-span-1 flex flex-col items-center w-full gap-3">
-
-                    {/* The Status Indicator */}
-                    {/* <div className={`w-full flex items-center justify-center gap-2 px-4 py-2 rounded-full font-bold text-sm ${booking.isPaid
-                      ? "bg-green-50 text-green-600"
-                      : "bg-red-50 text-red-600"
-                      }`}>
-                      <span className={`w-2.5 h-2.5 rounded-full ${booking.isPaid ? "bg-green-500" : "bg-red-500"
-                        }`}></span>
-                      {booking.isPaid ? "Paid" : "Unpaid"}
-                    </div> */}
-
                     <div
                       className={`w-full flex items-center justify-center gap-2 px-4 py-2 rounded-full font-bold text-sm ${booking.status === "cancelled"
                         ? "bg-red-50 text-red-600"
