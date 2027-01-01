@@ -61,7 +61,7 @@ const Loader = () => {
   }, [bookingId, axios, getToken, navigate]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-green-50 px-6">
+    <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-blue-50 via-white to-green-50 px-6">
 
       {!completed ? (
         <div className="bg-white shadow-2xl rounded-3xl p-10 w-full max-w-lg text-center">

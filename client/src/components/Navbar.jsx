@@ -41,7 +41,7 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="absolute top-0 left-0 w-full z-20 flex items-center justify-between px-6 md:px-10 py-6 text-white bg-gradient-to-b from-black/60 to-transparent">
+      <nav className="absolute top-0 left-0 w-full z-20 flex items-center justify-between px-6 md:px-10 py-6 text-white bg-linear-to-b from-black/60 to-transparent">
         {/* FIX 3: Made logo clickable to go home */}
         <Link to="/" className="flex items-center gap-2 cursor-pointer">
           <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-xl shadow-lg">R</div>

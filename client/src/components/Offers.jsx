@@ -32,7 +32,7 @@ const Offers = () => {
               />
               
               {/* Dark Gradient Overlay for text readability */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
+              <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/20 to-transparent"></div>
               
               {/* Offer Content */}
               <div className="relative text-white w-full">
