@@ -10,13 +10,13 @@ export const registerHotel = async (req, res) => {
 
         const existingHotel = await Hotel.findOne({ owner });
         if (existingHotel) {
-            return res.json({ success: false, message: "Hotel already registered for this account" });
+            return res.status(400).json({ success: false, message: "Hotel already registered for this account" });
         }
 
         await Hotel.create({ name, country, contact, city, owner });
         await User.findByIdAndUpdate(owner, { role: "hotelOwner" });
 
-        res.json({ success: true, message: "Hotel registered successfully" });
+        res.status(201).json({ success: true, message: "Hotel registered successfully" });
     } catch (error) {
         res.json({ success: false, message: error.message });
     }
@@ -93,45 +93,17 @@ export const deleteHotel = async (req, res) => {
     }
 };
 
-// export const getAllHotels = async (req, res) => {
-//     try {
-//         const hotels = await Hotel.find();
-
-//         console.log(hotels);
-
-//         res.json({
-//             success: true,
-//             hotels,
-//         });
-//     } catch (error) {
-//         res.json({
-//             success: false,
-//             message: error.message,
-//         });
-//     }
-// };
-
 export const getAllHotels = async (req, res) => {
   try {
-
     const hotels = await Hotel.find();
 
     const hotelsWithPrices = await Promise.all(
       hotels.map(async (hotel) => {
+        const rooms = await Room.find({hotel: hotel._id});
 
-        const rooms = await Room.find({
-          hotel: hotel._id
-        });
+        const startingPrice = rooms.length > 0 ? Math.min(...rooms.map(room => room.pricePerNight)) : 0;
 
-        const startingPrice =
-          rooms.length > 0
-            ? Math.min(...rooms.map(room => room.pricePerNight))
-            : 0;
-
-        return {
-          ...hotel.toObject(),
-          startingPrice,
-        };
+        return {...hotel.toObject(), startingPrice,};
       })
     );
 
