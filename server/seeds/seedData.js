@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 import connectDB from "../configs/db.js";
-import Hotel from "../models/Hotel.js";
-import Room from "../models/Room.js";
+import Hotel from "./models/Hotel.js";
+import Room from "./models/Room.js";
 
 dotenv.config();
 
@@ -457,7 +457,6 @@ const hotels = [
 const seedData = async () => {
   try {
     await connectDB();
-  // console.log(`Hotels to create: ${hotels.length}`);
 
     console.log("Connected to MongoDB");
 
@@ -512,8 +511,5 @@ const seedData = async () => {
     process.exit(1);
   }
 };
-
-// await Room.deleteMany({});
-// await Hotel.deleteMany({});
 
 seedData();

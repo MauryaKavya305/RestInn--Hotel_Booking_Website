@@ -1,88 +1,117 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import Navbar from './components/Navbar'; // Make sure this path is correct
-import Home from './pages/Home';
-import AllHotels from './pages/AllHotels';
-import RoomDetails from './pages/RoomDetails';
-import Footer from './components/Footer';
-import MyBookings from './pages/MyBookings';
-import { ClerkProvider } from '@clerk/react';
-import { BookingProvider } from './context/BookingContext';
-import AddHotel from './pages/AddHotel';
-import OwnerDashboard from './pages/OwnerDashboard';
-import {Toaster} from "react-hot-toast";
-import { useAuth } from "@clerk/react";
-import { Navigate } from "react-router-dom";
-import AddRoom from './pages/AddRoom';
-import Loader from './components/Loader';
-import { AppProvider } from './context/AppContext';
-import HotelDetails from "./pages/HotelDetails";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
 
-// 2. Get your Publishable Key from your .env file
+import { ClerkProvider, useAuth } from "@clerk/react";
+import { Toaster } from "react-hot-toast";
+
+import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
+import Loader from "./components/Loader";
+
+import Home from "./pages/Home";
+import AllHotels from "./pages/AllHotels";
+import HotelDetails from "./pages/HotelDetails";
+import RoomDetails from "./pages/RoomDetails";
+import MyBookings from "./pages/MyBookings";
+import AddHotel from "./pages/AddHotel";
+import AddRoom from "./pages/AddRoom";
+import OwnerDashboard from "./pages/OwnerDashboard";
+
+import { AppProvider } from "./context/AppContext";
+import { BookingProvider } from "./context/BookingContext";
+
+// Clerk Publishable Key
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
 if (!PUBLISHABLE_KEY) {
-  throw new Error("Missing Publishable Key");
+  throw new Error("Missing Clerk Publishable Key");
 }
 
+// Protect routes that require authentication
 const ProtectedRoute = ({ children }) => {
   const { isSignedIn } = useAuth();
 
   if (!isSignedIn) {
-    return <Navigate to="/" />;
+    return <Navigate to="/" replace />;
   }
 
   return children;
 };
 
-// Create a wrapper to handle the conditional Navbar/Home rendering
 const AppContent = () => {
   const location = useLocation();
-  const isOwnerPath = location.pathname.includes("owner");
+
+  // Hide Navbar and Footer on owner-related pages
+  const hideLayout =
+    location.pathname === "/owner-dashboard" ||
+    location.pathname === "/add-room" ||
+    location.pathname === "/add-hotel";
 
   return (
-    <div className="App">
-      {/* 1. Render Navbar only if not in owner path */}
-      {!isOwnerPath && <Navbar />}
-
+    <>
+      {!hideLayout && <Navbar />}
       <Routes>
-        {/* 2. Home only renders once here */}
-        <Route path="/" element={ <Home /> } />
+        {/* Public Routes */}
+        <Route path="/" element={<Home />} />
         <Route path="/all-hotels" element={<AllHotels />} />
         <Route path="/hotel/:hotelId" element={<HotelDetails />} />
         <Route path="/room/:id" element={<RoomDetails />} />
         <Route path="/my-bookings" element={<MyBookings />} />
         <Route path="/loader/:nextUrl/:bookingId" element={<Loader />} />
 
-        <Route path="/add-hotel" element={<AddHotel />} />
-        <Route path="/owner-dashboard"
+        {/* Protected Routes */}
+        <Route
+          path="/add-hotel"
+          element={
+            <ProtectedRoute>
+              <AddHotel />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/owner-dashboard"
           element={
             <ProtectedRoute>
               <OwnerDashboard />
             </ProtectedRoute>
           }
         />
-        <Route path="/add-room" element={<AddRoom />} />
 
+        <Route
+          path="/add-room"
+          element={
+            <ProtectedRoute>
+              <AddRoom />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
 
-      <Footer />
-    </div>
+      {!hideLayout && <Footer />}
+    </>
   );
 };
 
 function App() {
   return (
-
-    <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/">
-      <Router>
+    <ClerkProvider
+      publishableKey={PUBLISHABLE_KEY}
+      afterSignOutUrl="/"
+    >
+      <BrowserRouter>
         <AppProvider>
           <BookingProvider>
             <AppContent />
             <Toaster position="top-right" />
           </BookingProvider>
         </AppProvider>
-      </Router>
+      </BrowserRouter>
     </ClerkProvider>
   );
 }
