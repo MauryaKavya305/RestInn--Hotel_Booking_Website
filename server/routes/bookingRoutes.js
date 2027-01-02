@@ -1,7 +1,7 @@
 import express from "express";
 
 // Booking controller functions
-import {createBooking,getUserBookings,getHotelBookings,stripePayment,verifyPayment,
+import {checkAvailabilityAPI, createBooking,getUserBookings,getHotelBookings,stripePayment,verifyPayment,
     cancelBooking} from "../controllers/bookingController.js";
 
 // Middleware that checks whether the user is logged in
@@ -13,7 +13,7 @@ const bookingRouter = express.Router();
 //Public Routes - These APIs can be accessed without logging in.
 
 // Check whether a room is available
-//bookingRouter.post("/check-availability",checkAvailabilityAPI);
+bookingRouter.post("/check-availability",checkAvailabilityAPI);
 
 //Protected Routes - User must be logged in.The protect middleware runs first.
 

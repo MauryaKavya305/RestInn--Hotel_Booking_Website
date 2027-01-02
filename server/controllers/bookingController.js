@@ -26,6 +26,17 @@ const checkAvailability = async ({ room, checkInDate, checkOutDate }) => {
     }
 };
 
+//POST /api/bookings/check-availability
+export const checkAvailabilityAPI = async (req, res) => {
+    try {
+        const { room, checkInDate, checkOutDate } = req.body;
+        const isAvailable = await checkAvailability({ checkInDate, checkOutDate, room });
+        res.json({ success: true, isAvailable });
+    } catch (error) {
+        res.json({ success: false, message: error.message });
+    }
+};
+
 // POST /api/bookings/book
 export const createBooking = async (req, res) => {
     try {
